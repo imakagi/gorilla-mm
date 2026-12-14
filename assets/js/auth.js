@@ -221,12 +221,11 @@
   const tgShowEls = Array.prototype.slice.call(document.querySelectorAll('[data-tg-show]'));
   const tgNotice  = $('auth-tg-notice');
 
-  function hideTg(reason) {
-
-    tgShowEls.forEach(el => { el.style.display = 'none'; });
-    if (tgNotice) tgNotice.classList.remove('hidden');
-    // Optional: console hint to ops, never to end-user
-    if (reason) try { console.info('[gorilla/auth] Telegram hidden:', reason); } catch (_) {}
+  // The Telegram button stays visible even before the bot is configured;
+  // clicking it explains the state instead of the button vanishing.
+  function markTgUnconfigured(reason) {
+    tgConfig = null;
+    if (reason) try { console.info('[gorilla/auth] Telegram not configured:', reason); } catch (_) {}
   }
   function showTg() {
     tgShowEls.forEach(el => { el.style.display = ''; });
@@ -243,7 +242,7 @@
       tgConfig = res;
       showTg();
     } else {
-      hideTg(res && res.error ? res.error : 'tg_status unreachable');
+      markTgUnconfigured(res && res.error ? res.error : 'tg_status unreachable');
     }
   })();
 
@@ -266,8 +265,7 @@
 
   function openTelegramOAuth() {
     if (!tgConfig || !tgConfig.bot_id) {
-
-      // but if a stale render shows it, do nothing instead of crashing.
+      if (tgNotice) tgNotice.classList.remove('hidden');
       return;
     }
 
@@ -294,7 +292,7 @@
 
     if (!popup) {
 
-      hideTg('popup blocked');
+      if (loginError) loginError.textContent = 'Popup blocked — allow popups for this site to sign in with Telegram.';
       return;
     }
 
