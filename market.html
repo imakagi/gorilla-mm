@@ -1,0 +1,732 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Gorilla MM — Open Market</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+  <link rel="alternate icon" href="favicon.ico" />
+  <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+  <meta name="theme-color" content="#0E0E10" media="(prefers-color-scheme: dark)" />
+  <meta name="theme-color" content="#F5F7FA" media="(prefers-color-scheme: light)" />
+  <link rel="stylesheet" href="assets/css/app.css?v=14" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" crossorigin="anonymous" />
+  <link rel="stylesheet" type="text/css" href="assets/css/plug.css">
+  <script src="assets/js/i18n.js?v=14"></script>
+  <script src="assets/js/common.js?v=14"></script>
+  <script>(function(){try{var t=(localStorage.getItem("gm_theme")||localStorage.getItem("twee_theme"));document.documentElement.setAttribute("data-theme",t==="light"?"light":"dark");}catch(_){}})();</script>
+  <style>
+    .market-topbar {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin-bottom: 28px;
+    }
+    .market-intro { flex: 1; min-width: 240px; }
+    .market-intro h1 { margin: 0 0 4px; }
+
+    /* Tr */
+    .market-trust {
+      display: flex;
+      gap: 20px;
+      flex-wrap: wrap;
+      margin-bottom: 24px;
+      padding: 14px 18px;
+      background: var(--blue-tint);
+      border: 1px solid var(--blue-soft);
+      border-radius: 12px;
+    }
+    .market-trust-item {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ink-2);
+    }
+    .market-trust-item i { color: var(--blue); font-size: 13px; width: 16px; text-align: center; }
+
+    /* Controls */
+    .market-controls {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 20px;
+    }
+    .market-sel {
+      padding: 9px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--line);
+      background: var(--bg-1);
+      color: var(--ink);
+      font-size: 16px;
+      cursor: pointer;
+      min-width: 140px;
+      -webkit-appearance: none;
+    }
+    @media (min-width: 480px) {
+      .market-sel { font-size: 13px; }
+    }
+    .market-sel:focus { outline: none; border-color: var(--blue); }
+    .market-search {
+      flex: 1;
+      min-width: 180px;
+      padding: 9px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--line);
+      background: var(--bg-1);
+      color: var(--ink);
+      font-size: 16px;
+      -webkit-appearance: none;
+    }
+    @media (min-width: 480px) {
+      .market-search { font-size: 13px; }
+    }
+    .market-search:focus { outline: none; border-color: var(--blue); }
+    .market-search::placeholder { color: var(--ink-4); }
+
+    /* Grid */
+    .market-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+      gap: 16px;
+    }
+
+    /* ─── Listing card ─────────────────────────────────────────────── */
+    .mcard {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      transition: border-color 0.15s, box-shadow 0.15s;
+      position: relative;
+    }
+    .mcard:hover {
+      border-color: var(--blue);
+      box-shadow: 0 6px 28px rgba(0,0,0,0.14);
+    }
+
+    /* Image area */
+    .mcard-imgs {
+      width: 100%;
+      height: 190px;
+      background: var(--bg-2);
+      overflow: hidden;
+      position: relative;
+      flex-shrink: 0;
+    }
+    .mcard-imgs img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .mcard-img-count {
+      position: absolute;
+      bottom: 8px;
+      right: 10px;
+      background: rgba(0,0,0,.55);
+      color: #fff;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 20px;
+      pointer-events: none;
+    }
+    .mcard-noimg {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 36px;
+      color: var(--ink-4);
+    }
+    .mcard-noimg i { font-size: 36px; }
+
+    /* Status ribbon */
+    .mcard-ribbon {
+      position: absolute;
+      top: 12px;
+      left: 0;
+      padding: 4px 12px 4px 10px;
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: .04em;
+      border-radius: 0 6px 6px 0;
+    }
+    .mcard-ribbon.open     { background: rgba(16,185,129,.9);  color: #fff; }
+    .mcard-ribbon.closed   { background: rgba(99,102,241,.9);  color: #fff; }
+    .mcard-ribbon.cancelled{ background: rgba(100,100,110,.8); color: #fff; }
+
+    /* Body */
+    .mcard-body {
+      padding: 14px 16px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      flex: 1;
+    }
+
+    .mcard-seller {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .mcard-avatar {
+      width: 28px; height: 28px;
+      border-radius: 50%;
+      overflow: hidden;
+      flex-shrink: 0;
+      background: var(--bg-2);
+    }
+    .mcard-avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .mcard-avatar-init {
+      width: 100%; height: 100%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 12px; font-weight: 800; color: #fff;
+      background: linear-gradient(135deg, var(--blue), var(--blue-700));
+    }
+    .mcard-seller-name {
+      font-size: 13px; font-weight: 700; color: var(--ink);
+    }
+    .mcard-verified {
+      color: #f5a623;
+      font-size: 13px;
+      line-height: 1;
+    }
+    .mcard-category {
+      margin-left: auto;
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: .04em;
+      color: var(--ink-4);
+      background: var(--bg-2);
+      padding: 2px 8px;
+      border-radius: 20px;
+    }
+
+    .mcard-title {
+      font-size: 15px; font-weight: 800;
+      color: var(--ink); line-height: 1.3;
+      margin: 0;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .mcard-price {
+      display: flex; align-items: baseline; gap: 5px; flex-wrap: wrap;
+    }
+    .mcard-price-amount {
+      font-size: 22px; font-weight: 900; color: var(--ink);
+      letter-spacing: -0.02em;
+    }
+    .mcard-price-sym {
+      font-size: 13px; font-weight: 700; color: var(--ink-3);
+    }
+    .mcard-price-chain {
+      font-size: 11px; color: var(--ink-4);
+      margin-left: 4px;
+      display: flex; align-items: center; gap: 4px; flex-wrap: wrap;
+    }
+
+    .mcard-desc {
+      font-size: 13px; color: var(--ink-2);
+      line-height: 1.55; margin: 0;
+      display: -webkit-box;
+      -webkit-line-clamp: 3;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .mcard-tags {
+      display: flex; flex-wrap: wrap; gap: 5px;
+    }
+    .mcard-tag {
+      font-size: 11px; font-weight: 600;
+      padding: 3px 9px; border-radius: 20px;
+      background: var(--blue-soft);
+      color: var(--blue);
+      text-transform: capitalize;
+    }
+
+    /* Escrow badge */
+    .mcard-escrow {
+      display: flex; align-items: center; gap: 5px;
+      font-size: 11px; font-weight: 700;
+      color: #10b981;
+    }
+    .mcard-escrow svg { flex-shrink: 0; }
+
+    .mcard-footer {
+      display: flex; align-items: center;
+      justify-content: space-between;
+      gap: 8px; flex-wrap: wrap;
+      margin-top: auto;
+      padding-top: 4px;
+    }
+    .mcard-time { font-size: 11px; color: var(--ink-4); }
+    .mcard-req-count { font-size: 11px; color: var(--ink-3); }
+
+    .mcard-actions {
+      display: flex; align-items: center; gap: 7px; flex-wrap: wrap;
+    }
+
+    /* Deal button */
+    .mcard-deal-btn {
+      padding: 9px 18px;
+      font-size: 13px; font-weight: 700;
+      border-radius: 10px;
+      white-space: nowrap;
+      background: var(--blue);
+      color: #fff;
+      border: none;
+      cursor: pointer;
+      transition: background 0.12s, transform 0.1s;
+    }
+    .mcard-deal-btn:hover { background: var(--blue-600); }
+    .mcard-deal-btn:active { transform: scale(0.97); }
+    .mcard-deal-btn:disabled { background: var(--bg-2); color: var(--ink-3); cursor: not-allowed; }
+
+    .mcard-outline-btn {
+      padding: 8px 14px;
+      font-size: 12px; font-weight: 600;
+      border-radius: 9px;
+      white-space: nowrap;
+      background: transparent;
+      color: var(--ink-2);
+      border: 1px solid var(--line);
+      cursor: pointer;
+      transition: background 0.12s, border-color 0.12s;
+    }
+    .mcard-outline-btn:hover { background: var(--bg-1); border-color: var(--line-2); }
+    .mcard-outline-btn.danger { color: var(--red, #ff4d4f); }
+    .mcard-outline-btn.danger:hover { border-color: var(--red, #ff4d4f); background: rgba(255,77,79,.06); }
+
+    .mcard-status-pill {
+      padding: 5px 11px; border-radius: 20px;
+      font-size: 12px; font-weight: 700;
+      white-space: nowrap;
+    }
+    .pill-pending  { background: rgba(245,158,11,.12); color: #f59e0b; }
+    .pill-accepted { background: rgba(16,185,129,.12); color: #10b981; }
+    .pill-declined { background: rgba(255,77,79,.12);  color: var(--red, #ff4d4f); }
+    .pill-open     { background: rgba(16,185,129,.12); color: #10b981; }
+    .pill-closed   { background: rgba(99,102,241,.12); color: #6366f1; }
+
+    /* Empty / Loading */
+    .market-empty {
+      text-align: center; padding: 70px 20px;
+      color: var(--ink-3); border: 1px dashed var(--line);
+      border-radius: 16px;
+    }
+    .market-empty-icon { font-size: 44px; color: var(--ink-4); margin-bottom: 14px; }
+    .market-empty-icon i { font-size: 44px; }
+    .market-empty-title { font-size: 17px; font-weight: 700; color: var(--ink-2); margin-bottom: 6px; }
+
+    .market-loading { text-align: center; padding: 70px 20px; color: var(--ink-3); }
+
+    /* ─── Post modal ───────────────────────────────────────────────── */
+    .m-overlay {
+      position: fixed; inset: 0; z-index: 500;
+      background: rgba(0,0,0,.6);
+      backdrop-filter: blur(4px);
+      display: flex; align-items: flex-start; justify-content: center;
+      padding: env(safe-area-inset-top, 16px) 16px 16px;
+      padding-top: max(16px, env(safe-area-inset-top));
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      -webkit-overflow-scrolling: touch;
+      animation: fadeIn 0.18s ease;
+    }
+    @media (min-height: 600px) {
+      .m-overlay { align-items: center; }
+    }
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+    .m-modal {
+      background: var(--bg);
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      width: 100%; max-width: 540px;
+      max-height: calc(100dvh - 32px);
+      max-height: calc(100vh - 32px); /* fallback */
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      -webkit-overflow-scrolling: touch;
+      position: relative;
+      animation: slideUp 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+      /* Prevent layout shift when virtual keyboard appears */
+      will-change: transform;
+    }
+    @keyframes slideUp { from { transform: translateY(20px); opacity: 0; } to { transform: none; opacity: 1; } }
+    .m-modal-head {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 22px 24px 16px;
+      border-bottom: 1px solid var(--line);
+      position: sticky; top: 0;
+      background: var(--bg);
+      z-index: 2;
+    }
+    .m-modal-title { font-size: 17px; font-weight: 800; color: var(--ink); margin: 0; }
+    .m-modal-close {
+      background: none; border: none; cursor: pointer;
+      color: var(--ink-3); padding: 6px;
+      border-radius: 8px; line-height: 1;
+      transition: background 0.12s, color 0.12s;
+    }
+    .m-modal-close:hover { background: var(--bg-1); color: var(--ink); }
+    .m-modal-body { padding: 20px 24px 24px; }
+    .m-field { margin-bottom: 14px; }
+    .m-label {
+      display: block; margin-bottom: 6px;
+      font-size: 11px; font-weight: 800;
+      text-transform: uppercase; letter-spacing: .05em;
+      color: var(--ink-3);
+    }
+    .m-label .req { color: var(--blue); }
+    .m-input, .m-select, .m-textarea {
+      width: 100%; box-sizing: border-box;
+      padding: 10px 13px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: var(--bg-1);
+      color: var(--ink);
+      font-size: 16px; /* 16px prevents iOS Safari auto-zoom on focus */
+      transition: border-color 0.15s;
+      -webkit-appearance: none;
+      appearance: none;
+    }
+    .m-input:focus, .m-select:focus, .m-textarea:focus {
+      outline: none;
+      border-color: var(--blue);
+    }
+    .m-input[style*="red"], .m-select[style*="red"], .m-textarea[style*="red"] {
+      background: rgba(255,77,79,.04);
+    }
+    .m-textarea { min-height: 88px; resize: none; font-family: inherit; }
+    /* Scale font back down visually on larger screens */
+    @media (min-width: 480px) {
+      .m-input, .m-select, .m-textarea { font-size: 14px; }
+    }
+    .m-row { display: flex; gap: 12px; }
+    .m-row .m-field { flex: 1; }
+
+    /* Escrow info box */
+    .m-escrow-info {
+      display: flex; align-items: flex-start; gap: 10px;
+      padding: 12px 14px;
+      background: rgba(16,185,129,.06);
+      border: 1px solid rgba(16,185,129,.18);
+      border-radius: 10px;
+      margin-bottom: 16px;
+    }
+    .m-escrow-info svg { flex-shrink: 0; color: #10b981; margin-top: 1px; }
+    .m-escrow-info p { margin: 0; font-size: 12px; color: var(--ink-2); line-height: 1.5; }
+    .m-escrow-info strong { color: var(--ink); }
+
+    /* Image upload */
+    .m-img-zone {
+      border: 1.5px dashed var(--line);
+      border-radius: 10px;
+      padding: 16px;
+      cursor: pointer;
+      text-align: center;
+      font-size: 13px;
+      color: var(--ink-3);
+      transition: border-color 0.15s, background 0.15s;
+      background: var(--bg-1);
+    }
+    .m-img-zone:hover { border-color: var(--blue); background: var(--blue-tint); color: var(--blue); }
+    .m-img-thumbs { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    .m-thumb {
+      position: relative;
+      width: 68px; height: 68px;
+      border-radius: 8px; overflow: hidden;
+      border: 1px solid var(--line);
+    }
+    .m-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .m-thumb-del {
+      position: absolute; top: 2px; right: 2px;
+      width: 20px; height: 20px;
+      border-radius: 50%;
+      background: rgba(0,0,0,.7); border: none;
+      color: #fff; font-size: 13px;
+      cursor: pointer; display: flex;
+      align-items: center; justify-content: center;
+      line-height: 1;
+    }
+
+    /* Auto-repost toggle */
+    .m-toggle-row {
+      display: flex; align-items: center; gap: 10px;
+      padding: 12px 0;
+    }
+    .m-toggle-label { font-size: 13px; color: var(--ink-2); cursor: pointer; flex: 1; line-height: 1.4; }
+    .m-toggle-label strong { color: var(--ink); display: block; margin-bottom: 1px; }
+
+    .m-error { color: var(--red, #ff4d4f); font-size: 13px; margin-top: 8px; min-height: 18px; }
+    .m-modal-foot {
+      display: flex; gap: 10px; justify-content: flex-end;
+      padding: 0 24px 22px;
+    }
+
+    /* ─── Requests modal ───────────────────────────────────────────── */
+    .req-modal {
+      max-width: 460px;
+    }
+    .req-empty {
+      padding: 30px 24px;
+      text-align: center;
+      color: var(--ink-3);
+      font-size: 13px;
+    }
+    .req-row {
+      display: flex; align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 24px;
+      border-bottom: 1px solid var(--line);
+    }
+    .req-row:last-child { border-bottom: none; }
+    .req-info { flex: 1; min-width: 0; }
+    .req-buyer { font-size: 14px; font-weight: 700; color: var(--ink); }
+    .req-verified { color: #f5a623; }
+    .req-time { font-size: 11px; color: var(--ink-4); margin-top: 1px; }
+    .req-msg { font-size: 12px; color: var(--ink-2); margin-top: 4px; font-style: italic;
+      display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    .req-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+
+    /* Request message modal */
+    .req-msg-modal { max-width: 400px; }
+    .req-msg-body { padding: 16px 24px 20px; }
+    .req-msg-label { font-size: 11px; font-weight: 800; text-transform: uppercase;
+      letter-spacing: .05em; color: var(--ink-3); margin-bottom: 6px; display: block; }
+    .req-msg-textarea {
+      width: 100%; box-sizing: border-box;
+      padding: 10px 13px;
+      border: 1px solid var(--line); border-radius: 10px;
+      background: var(--bg-1); color: var(--ink);
+      font-size: 16px; resize: none; min-height: 80px;
+      font-family: inherit;
+      -webkit-appearance: none;
+    }
+    @media (min-width: 480px) {
+      .req-msg-textarea { font-size: 14px; }
+    }
+    .req-msg-textarea:focus { outline: none; border-color: var(--blue); }
+
+    /* Responsive */
+    @media (max-width: 600px) {
+      .market-grid { grid-template-columns: 1fr; }
+      .m-row { flex-direction: column; }
+      .market-trust { gap: 12px; }
+    }
+  </style>
+</head>
+<body class="page-market">
+<div class="grain"></div>
+<header class="app-chrome" id="app-chrome"></header>
+
+<main class="page-shell" style="max-width:1100px">
+
+  <div class="market-topbar">
+    <div class="market-intro">
+      <h1 class="page-title">Open Market</h1>
+      <p class="page-sub">Public deal listings with on-chain escrow. One seller, one accepted buyer — secured by smart contract.</p>
+    </div>
+    <button class="btn-primary" id="btn-post" style="padding:10px 20px;font-weight:700;white-space:nowrap">+ Post a deal</button>
+  </div>
+
+  <div class="market-trust">
+    <div class="market-trust-item"><i class="fa-solid fa-shield-halved"></i> Escrow-protected</div>
+    <div class="market-trust-item"><i class="fa-solid fa-circle-check"></i> Seller verified on-chain</div>
+    <div class="market-trust-item"><i class="fa-solid fa-handshake"></i> Seller picks one buyer</div>
+    <div class="market-trust-item"><i class="fa-solid fa-bolt"></i> Deal created instantly</div>
+    <div class="market-trust-item"><i class="fa-solid fa-rotate"></i> Auto-repost on cancel</div>
+  </div>
+
+  <div class="market-controls">
+    <input class="market-search" type="search" id="market-search" placeholder="Search listings…" />
+    <select class="market-sel" id="filter-cat">
+      <option value="">All categories</option>
+      <option value="digital">Digital</option>
+      <option value="physical">Physical</option>
+      <option value="services">Services</option>
+      <option value="crypto">Crypto</option>
+      <option value="other">Other</option>
+    </select>
+    <select class="market-sel" id="filter-chain">
+      <option value="">All chains</option>
+    </select>
+  </div>
+
+  <div id="market-loading" class="market-loading">
+    <div class="chat-loading-spinner" style="margin:0 auto 14px"></div>
+    <p>Loading market…</p>
+  </div>
+
+  <div id="market-empty" class="market-empty hidden">
+    <div class="market-empty-icon"><i class="fa-solid fa-cart-shopping"></i></div>
+    <div class="market-empty-title">No listings yet</div>
+    <p style="font-size:14px;margin:6px 0 18px">Be the first to post a deal on the open market.</p>
+    <button class="btn-primary" onclick="document.getElementById('btn-post').click()">Post a deal</button>
+  </div>
+
+  <div id="market-grid" class="market-grid hidden"></div>
+
+</main>
+
+<div class="m-overlay hidden" id="post-modal">
+  <div class="m-modal">
+    <div class="m-modal-head">
+      <h3 class="m-modal-title">Post to Open Market</h3>
+      <button class="m-modal-close" id="btn-post-close" aria-label="Close">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="m-modal-body">
+
+      <div class="m-escrow-info">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+        <p><strong>Escrow-protected deal.</strong> When you accept a buyer, Gorilla MM creates a notarized escrow deal on-chain. The buyer pays into the smart contract; funds release only when you both confirm delivery.</p>
+      </div>
+
+      <div class="m-field">
+        <label class="m-label" for="post-title">Title <span class="req">*</span></label>
+        <input class="m-input" type="text" id="post-title" placeholder="e.g. Brand new AirPods Pro, sealed box" maxlength="120" />
+      </div>
+
+      <div class="m-row">
+        <div class="m-field">
+          <label class="m-label" for="post-chain">Chain <span class="req">*</span></label>
+          <select class="m-select" id="post-chain"></select>
+        </div>
+        <div class="m-field">
+          <label class="m-label" for="post-amount">Price <span class="req">*</span></label>
+          <input class="m-input" type="number" id="post-amount" placeholder="0.00" min="0.000001" step="any" />
+        </div>
+      </div>
+
+      <div class="m-field">
+        <label class="m-label" for="post-desc">Description <span class="req">*</span></label>
+        <textarea class="m-textarea" id="post-desc" placeholder="Describe what you're selling — condition, extras, how you'll deliver, any deal terms…" maxlength="400"></textarea>
+        <div style="text-align:right;font-size:11px;color:var(--ink-4);margin-top:3px"><span id="desc-count">0</span>/400</div>
+      </div>
+
+      <div class="m-row">
+        <div class="m-field">
+          <label class="m-label" for="post-category">Category <span class="req">*</span></label>
+          <select class="m-select" id="post-category">
+            <option value="" disabled selected>Select category</option>
+            <option value="digital">Digital</option>
+            <option value="physical">Physical</option>
+            <option value="services">Services</option>
+            <option value="crypto">Crypto</option>
+            <option value="other">Other</option>
+          </select>
+        </div>
+        <div class="m-field">
+          <label class="m-label" for="post-condition">Condition <span class="req">*</span></label>
+          <select class="m-select" id="post-condition">
+            <option value="" disabled selected>Select condition</option>
+            <option value="new">New / sealed</option>
+            <option value="like new">Like new</option>
+            <option value="used">Used</option>
+            <option value="digital">Digital / N/A</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="m-row">
+        <div class="m-field">
+          <label class="m-label" for="post-delivery">Delivery <span class="req">*</span></label>
+          <select class="m-select" id="post-delivery">
+            <option value="" disabled selected>Select delivery method</option>
+            <option value="instant">Instant (digital)</option>
+            <option value="shipping">Shipping</option>
+            <option value="pickup">Local pickup</option>
+            <option value="other">Other</option>
+          </select>
+        </div>
+        <div class="m-field">
+          <label class="m-label" for="post-eta">ETA (days) <span class="req">*</span></label>
+          <input class="m-input" type="number" id="post-eta" placeholder="e.g. 3" min="0" max="90" />
+        </div>
+      </div>
+
+      <div class="m-field">
+        <label class="m-label">Photos <span class="req">*</span> <span style="font-weight:400;text-transform:none;color:var(--ink-4)">(1–8 images · JPEG, PNG, WebP, GIF)</span></label>
+        <div class="m-img-zone" id="img-zone">
+          <i class="fa-solid fa-camera"></i> Click to add photos &nbsp;<span style="font-size:11px;opacity:.6">min. 1 required</span>
+        </div>
+        <input type="file" id="img-file" accept="image/*" multiple style="display:none" />
+        <div class="m-img-thumbs" id="img-thumbs"></div>
+      </div>
+
+      <div class="m-toggle-row">
+        <input type="checkbox" id="post-autorepost" style="width:16px;height:16px;cursor:pointer;flex-shrink:0" />
+        <label for="post-autorepost" class="m-toggle-label">
+          <strong>Auto re-post if cancelled</strong>
+          If you cancel this listing, it automatically re-appears on the market with a fresh ID.
+        </label>
+      </div>
+
+      <p class="m-error" id="post-error"></p>
+    </div>
+    <div class="m-modal-foot">
+      <button class="btn-outline" id="btn-post-cancel">Cancel</button>
+      <button class="btn-primary" id="btn-post-submit" style="font-weight:700">Post to market</button>
+    </div>
+  </div>
+</div>
+
+<div class="m-overlay hidden" id="req-modal">
+  <div class="m-modal req-modal">
+    <div class="m-modal-head">
+      <h3 class="m-modal-title" id="req-modal-title">Deal Requests</h3>
+      <button class="m-modal-close" id="btn-req-close">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <p style="padding:10px 24px 0;font-size:13px;color:var(--ink-2);margin:0;border-bottom:1px solid var(--line);padding-bottom:14px">
+      Accept exactly one buyer — a notarized escrow deal is created instantly and all other requests are declined.
+    </p>
+    <div id="req-list" style="max-height:60vh;overflow-y:auto"></div>
+  </div>
+</div>
+
+<div class="m-overlay hidden" id="reqmsg-modal">
+  <div class="m-modal req-msg-modal">
+    <div class="m-modal-head">
+      <h3 class="m-modal-title">Send deal request</h3>
+      <button class="m-modal-close" id="btn-reqmsg-close">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="req-msg-body">
+      <p style="font-size:13px;color:var(--ink-2);margin:0 0 14px;line-height:1.55">
+        The seller will see your request and message. They can accept you as the buyer to start the escrow deal.
+      </p>
+      <label class="req-msg-label" for="reqmsg-text">Message (optional)</label>
+      <textarea class="req-msg-textarea" id="reqmsg-text" placeholder="e.g. I'm ready to pay, I've done 10 trades on Gorilla MM…" maxlength="300"></textarea>
+    </div>
+    <div class="m-modal-foot">
+      <button class="btn-outline" id="btn-reqmsg-cancel">Cancel</button>
+      <button class="btn-primary" id="btn-reqmsg-submit" style="font-weight:700">Send request</button>
+    </div>
+  </div>
+</div>
+
+<script src="assets/js/sounds.js?v=14"></script>
+<script src="assets/js/market.js?v=2"></script>
+</body>
+</html>

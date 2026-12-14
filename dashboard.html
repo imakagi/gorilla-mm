@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Gorilla MM — your deals</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+  <link rel="alternate icon" href="favicon.ico" />
+  <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+  <meta name="theme-color" content="#0E0E10" media="(prefers-color-scheme: dark)" />
+  <meta name="theme-color" content="#F5F7FA" media="(prefers-color-scheme: light)" />
+  <link rel="stylesheet" href="assets/css/app.css?v=14" />
+  <link rel="stylesheet" type="text/css" href="assets/css/plug.css">
+  <script src="assets/js/i18n.js?v=14"></script>
+  <script src="assets/js/common.js?v=14"></script>
+  <script>(function(){try{var t=(localStorage.getItem("gm_theme")||localStorage.getItem("twee_theme"));document.documentElement.setAttribute("data-theme",t==="light"?"light":"dark");}catch(_){}})();</script>
+</head>
+<body class="page-deals">
+
+<div class="grain"></div>
+<header class="app-chrome" id="app-chrome"></header>
+
+<main class="page-shell">
+
+  <div class="page-header">
+    <div>
+      <h1 class="page-title" data-i18n="deals.title">Deals</h1>
+      <p class="page-sub" data-i18n="deals.sub">Notarized handshake escrow. Gorilla MM never holds your funds.</p>
+    </div>
+          <div class="dwb dwb--button dwb--fast">
+                <button class="btn-outline dwb__btn" id="btn-clear-deals" style="padding:8px 12px;font-size:13px;margin-right:8px" data-i18n="deals.btn.clear">Clear archived</button>
+                <button class="btn-primary dwb__btn" id="btn-new-deal" data-i18n="deals.btn.new">+ New Deal</button>
+      </div>
+
+  </div>
+
+  <div id="deals-loading" class="deals-empty">
+    <div class="chat-loading-spinner" style="margin: 0 auto 14px;"></div>
+    <p data-i18n="common.loading">Loading…</p>
+  </div>
+
+  <div id="deals-empty" class="deals-empty hidden">
+    <div class="deals-empty-icon">🤝</div>
+    <p data-i18n="deals.empty.sub">No deals yet. Start one and Gorilla MM notarizes the agreement, tracks payment on-chain, and notifies both parties.</p>
+    <button class="btn-primary" id="btn-new-deal-2" data-i18n="deals.empty.cta">Create your first deal</button>
+  </div>
+  <div id="deals-list" class="deals-list hidden"></div>
+
+</main>
+
+<footer style="border-top:1px solid var(--line);margin-top:60px;padding:30px 20px;text-align:center;background:var(--bg-1)">
+  <div style="max-width:1200px;margin:0 auto">
+    <div style="display:flex;justify-content:center;gap:24px;margin-bottom:16px;flex-wrap:wrap">
+      <a href="privacy.html" style="color:var(--ink);text-decoration:none;font-weight:500;font-size:14px" data-i18n="nav.privacy">Privacy</a>
+      <a href="terms.html" style="color:var(--ink);text-decoration:none;font-weight:500;font-size:14px" data-i18n="nav.terms">Terms</a>
+    </div>
+    <div style="color:var(--ink-3);font-size:12px;line-height:1.6">
+      <p style="margin:0">© 2025 Gorilla MM. Notarized peer-to-peer escrow.</p>
+      <p style="margin:4px 0 0">No central authority. No middleman. Pure cryptographic proof.</p>
+    </div>
+  </div>
+</footer>
+
+<div class="modal-overlay hidden" id="new-deal-modal">
+  <div class="modal-card">
+    <div class="modal-head">
+      <h3 class="modal-title" data-i18n="nd.title">New Deal</h3>
+      <button class="modal-close" id="btn-nd-cancel-x" data-i18n-aria-label="common.close" aria-label="Close">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+        </svg>
+      </button>
+    </div>
+    <p class="modal-subtitle" data-i18n="nd.subtitle">Set the terms. Both parties must sign before funding.</p>
+
+    <div class="new-deal-form">
+      <div class="field-group">
+        <label class="field-lbl" data-i18n="nd.lbl.role">Your role</label>
+        <div class="role-pick">
+          <button type="button" class="role-pick-btn active" data-role="buyer">
+            <span class="role-pick-icon">☚</span>
+            <span class="role-pick-name" data-i18n="nd.role.buy">I'm buying</span>
+            <span class="role-pick-sub" data-i18n="nd.role.buy.sub">I'll send funds</span>
+          </button>
+          <button type="button" class="role-pick-btn" data-role="seller">
+            <span class="role-pick-icon">☛</span>
+            <span class="role-pick-name" data-i18n="nd.role.sell">I'm selling</span>
+            <span class="role-pick-sub" data-i18n="nd.role.sell.sub">I'll receive funds</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="field-group">
+        <label class="field-lbl" data-i18n="nd.lbl.counter">Counterparty username</label>
+        <div class="input-row">
+          <span class="input-pre">@</span>
+          <input class="raw-input" type="text" id="nd-counter" data-i18n-placeholder="nd.ph.counter" placeholder="theirusername" autocomplete="off" />
+        </div>
+      </div>
+
+      <div class="field-group">
+        <label class="field-lbl" data-i18n="nd.lbl.chain">Chain &amp; asset</label>
+        <select class="raw-input" id="nd-chain"></select>
+      </div>
+
+      <div class="field-group">
+        <label class="field-lbl" data-i18n="nd.lbl.amount">Amount</label>
+        <input class="raw-input mono" type="text" id="nd-amount" data-i18n-placeholder="nd.ph.amount" placeholder="0.00" inputmode="decimal" />
+      </div>
+
+      <div class="field-group">
+        <label class="field-lbl" id="nd-addr-lbl" data-i18n="nd.lbl.address.buyer">Seller's wallet address</label>
+        <input class="raw-input mono" type="text" id="nd-address" data-i18n-placeholder="nd.ph.address" placeholder="paste address" autocomplete="off" spellcheck="false" />
+      </div>
+
+      <div class="field-group">
+        <label class="field-lbl" data-i18n="nd.lbl.desc">What's being delivered</label>
+        <textarea class="raw-input" id="nd-desc" data-i18n-placeholder="nd.ph.desc" placeholder="e.g. Logo design, OG handle @example, 1000 USDT for NGN…" maxlength="500"></textarea>
+      </div>
+
+      <div id="nd-listing-section" style="display:none">
+        <div class="field-group" style="margin-bottom:8px">
+          <button type="button" id="nd-listing-toggle"
+            class="btn-ghost full"
+            style="display:flex;justify-content:space-between;align-items:center;text-align:left;font-weight:600">
+            <span>ↂ Listing details (recommended)</span>
+            <span id="nd-listing-chev" style="transition:transform 200ms">▾</span>
+          </button>
+        </div>
+
+        <div id="nd-listing-body" style="display:none;padding:0 0 4px;border-left:2px solid var(--line);margin-left:6px;padding-left:14px">
+          <div class="field-group">
+            <label class="field-lbl">Title</label>
+            <input class="raw-input" type="text" id="nd-l-title" placeholder="e.g. iPhone 14 Pro 256GB · sealed" maxlength="120" />
+          </div>
+
+          <div class="field-group">
+            <label class="field-lbl">Category</label>
+            <select class="raw-input" id="nd-l-category">
+              <option value="">— pick one —</option>
+              <option value="goods">Physical goods</option>
+              <option value="services">Service / freelance</option>
+              <option value="digital">Digital product</option>
+              <option value="account">Account / handle</option>
+              <option value="code">Code / repo</option>
+              <option value="other">Other</option>
+            </select>
+          </div>
+
+          <div class="field-group" id="nd-l-condition-group">
+            <label class="field-lbl">Condition</label>
+            <select class="raw-input" id="nd-l-condition">
+              <option value="">— pick one —</option>
+              <option value="new">New / sealed</option>
+              <option value="used-likenew">Used · like new</option>
+              <option value="used-good">Used · good</option>
+              <option value="used-fair">Used · fair</option>
+              <option value="n/a">Not applicable</option>
+            </select>
+          </div>
+
+          <div class="field-group">
+            <label class="field-lbl">Delivery method</label>
+            <select class="raw-input" id="nd-l-delivery">
+              <option value="">— pick one —</option>
+              <option value="digital">Digital (file/link/code)</option>
+              <option value="shipping">Physical shipping</option>
+              <option value="pickup">Local pickup</option>
+              <option value="inperson">In-person handoff</option>
+              <option value="n/a">Not applicable</option>
+            </select>
+          </div>
+
+          <div class="field-group">
+            <label class="field-lbl">Delivery within (days)</label>
+            <input class="raw-input mono" type="text" id="nd-l-eta" inputmode="numeric" placeholder="e.g. 3" />
+          </div>
+
+          <div class="field-group">
+            <label class="field-lbl">Photos (up to 8)</label>
+            <input type="file" id="nd-l-files" accept="image/*" multiple style="display:none" />
+            <button type="button" id="nd-l-pick" class="btn-outline full" style="margin-bottom:8px">+ Add photos</button>
+            <div id="nd-l-thumbs" style="display:flex;flex-wrap:wrap;gap:8px"></div>
+          </div>
+        </div>
+      </div>
+
+      <p class="panel-error" id="nd-error"></p>
+
+      <div class="modal-actions">
+        <button class="btn-ghost full" id="btn-nd-cancel" data-i18n="nd.btn.cancel">Cancel</button>
+        <button class="btn-primary full" id="btn-nd-create" data-i18n="nd.btn.create">Create &amp; sign</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="assets/js/qr.min.js?v=14"></script>
+<script src="assets/js/sounds.js?v=14"></script>
+<script src="assets/js/live.js?v=14"></script>
+<script src="assets/js/deals.js?v=14"></script>
+</body>
+</html>

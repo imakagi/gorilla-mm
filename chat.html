@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Gorilla MM — chat</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+  <link rel="alternate icon" href="favicon.ico" />
+  <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+  <meta name="theme-color" content="#0E0E10" media="(prefers-color-scheme: dark)" />
+  <meta name="theme-color" content="#F5F7FA" media="(prefers-color-scheme: light)" />
+  <link rel="stylesheet" href="assets/css/app.css?v=14" />
+  <script src="assets/js/i18n.js?v=14"></script>
+  <script src="assets/js/common.js?v=14"></script>
+  <script>(function(){try{var t=(localStorage.getItem("gm_theme")||localStorage.getItem("twee_theme"));document.documentElement.setAttribute("data-theme",t==="light"?"light":"dark");}catch(_){}})();</script>
+</head>
+<body class="page-chat">
+
+<div class="grain"></div>
+
+<div id="chat-inbox-mode" class="hidden">
+  <header class="app-chrome" id="app-chrome"></header>
+  <main class="page-shell">
+    <div class="page-header">
+      <div>
+        <h1 class="page-title" data-i18n="chat.title">Chats</h1>
+        <p class="page-sub">Chat unlocks for each deal once it has been accepted by both parties.</p>
+      </div>
+    </div>
+
+    <div id="chat-inbox-loading" class="deals-empty">
+      <div class="chat-loading-spinner" style="margin: 0 auto 14px;"></div>
+      <p data-i18n="chat.loading">Loading your chats…</p>
+    </div>
+
+    <div id="chat-inbox-empty" class="deals-empty hidden">
+      <div class="deals-empty-icon">💬</div>
+      <p data-i18n="chat.empty">No active chats yet. Once you and a counterparty accept a deal, your encrypted thread for that deal will appear here.</p>
+      <a href="dashboard.html" class="btn-primary" data-i18n="nav.deals">Open deals</a>
+    </div>
+
+    <div id="chat-inbox-list" class="deals-list hidden"></div>
+  </main>
+</div>
+
+<div class="chat-page" id="chat-page" style="display:none">
+
+  <header class="chat-topbar">
+    <a href="dashboard.html" class="chat-back-btn" id="btn-close-chat" title="Back" aria-label="Back">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+    </a>
+    <div class="chat-title-block">
+      <div class="chat-title">
+        <span class="chat-lock-icon">
+          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+        </span>
+        <span id="chat-title-text">Deal Chat</span>
+      </div>
+      <span class="chat-peer-count" id="chat-peer-count">—</span>
+    </div>
+    <div class="chat-topbar-actions">
+      <button class="chat-icon-btn" id="btn-chat-info" title="Info">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+      </button>
+      <button class="chat-icon-btn" id="btn-chat-settings" title="Settings">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      </button>
+      <a href="dashboard.html" class="chat-close-btn" title="Close" aria-label="Close">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </a>
+    </div>
+  </header>
+
+  <div class="chat-settings-panel" id="chat-settings-panel">
+    <div class="csp-header">
+      <span>Chat Settings</span>
+      <button class="chat-icon-btn" id="btn-chat-settings-close">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="csp-body">
+      <div class="csp-row">
+        <span>Compact view</span>
+        <label class="csp-toggle"><input type="checkbox" id="chat-setting-compact"><span class="csp-slider"></span></label>
+      </div>
+      <div class="csp-row">
+        <span>Sound notifications</span>
+        <label class="csp-toggle"><input type="checkbox" id="chat-setting-sound" checked><span class="csp-slider"></span></label>
+      </div>
+      <div class="csp-divider"></div>
+      <button class="btn-ghost full" id="btn-chat-reset" style="display:none;margin-top:8px">Reset my keys</button>
+    </div>
+  </div>
+
+  <div class="chat-loading" id="chat-loading">
+    <div class="chat-loading-spinner"></div>
+    <p id="chat-loading-text">Setting up encryption…</p>
+  </div>
+
+  <div class="chat-blocked hidden" id="chat-blocked">
+    <div class="chat-blocked-icon">
+      <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
+        <path d="M7 11V7a5 5 0 0 1 9.9-1"/>
+        <line x1="3" y1="3" x2="21" y2="21"/>
+      </svg>
+    </div>
+    <h3>Encrypted chat needs HTTPS</h3>
+    <p>Open this page over <b>https://</b> for end-to-end encryption to work.</p>
+    <a href="dashboard.html" class="btn-ghost full" style="margin-top:18px">Back to deals</a>
+  </div>
+
+  <div class="chat-messages" id="chat-messages" style="display:none"></div>
+
+  <div class="chat-composer" id="chat-composer" style="display:none">
+    <div class="chat-reply-bar" id="chat-reply-bar" style="display:none">
+      <div class="reply-bar-line"></div>
+      <span class="reply-bar-text" id="chat-reply-text"></span>
+      <button class="reply-bar-cancel" id="chat-reply-cancel">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="chat-attach-preview" id="chat-attach-preview" style="display:none">
+      <img id="chat-attach-thumb" alt="" />
+      <span id="chat-attach-name">image</span>
+      <button id="chat-attach-clear" type="button">&#x2715;</button>
+    </div>
+    <div class="chat-input-row">
+      <button class="chat-icon-btn" id="btn-chat-attach" title="Attach image">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+      </button>
+      <input type="file" id="chat-file-input" accept="image/*" style="display:none" />
+      <textarea class="chat-composer-input" id="chat-composer-input" data-i18n-placeholder="chat.message.placeholder" placeholder="Message..." rows="1"></textarea>
+      <button class="chat-icon-btn chat-send-btn" id="btn-chat-send" title="Send">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+      </button>
+    </div>
+  </div>
+
+</div>
+
+<script src="assets/js/sounds.js?v=14"></script>
+<script src="assets/js/live.js?v=14"></script>
+<script src="assets/js/room.js?v=14"></script>
+</body>
+</html>

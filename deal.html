@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Gorilla MM — deal</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+  <link rel="alternate icon" href="favicon.ico" />
+  <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+  <meta name="theme-color" content="#0E0E10" media="(prefers-color-scheme: dark)" />
+  <meta name="theme-color" content="#F5F7FA" media="(prefers-color-scheme: light)" />
+  <link rel="stylesheet" href="assets/css/app.css?v=14" />
+  <script src="assets/js/i18n.js?v=14"></script>
+  <script src="assets/js/common.js?v=14"></script>
+  <script>(function(){try{var t=(localStorage.getItem("gm_theme")||localStorage.getItem("twee_theme"));document.documentElement.setAttribute("data-theme",t==="light"?"light":"dark");}catch(_){}})();</script>
+</head>
+<body class="page-deal">
+
+<div class="grain"></div>
+<header class="app-chrome" id="app-chrome"></header>
+
+<main class="page-shell">
+
+  <div id="d-loading" class="deals-empty">
+    <div class="chat-loading-spinner" style="margin: 0 auto 14px;"></div>
+    <p data-i18n="deal.loading">Loading deal…</p>
+  </div>
+
+  <div id="d-error" class="deals-empty hidden">
+    <div class="deals-empty-icon">⚠️</div>
+    <p id="d-error-msg" data-i18n="deal.error">Couldn't load this deal.</p>
+    <a href="dashboard.html" class="btn-outline" data-i18n="deal.error.back">Back to deals</a>
+  </div>
+
+  <div id="d-main" class="hidden">
+
+    <div class="deal-detail-header">
+      <a href="dashboard.html" class="deal-back" data-i18n-title="deal.back" title="Back">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+      </a>
+      <div class="deal-detail-title">
+        <h1>
+          <span data-i18n="deal.heading">Deal</span>
+          <span class="status-pill" id="d-status">…</span>
+        </h1>
+        <div class="deal-id" id="d-public-id">—</div>
+      </div>
+    </div>
+
+    <div class="deal-headline">
+      <div class="deal-headline-amount">
+        <span id="d-amount">—</span><span class="deal-asset" id="d-asset"></span>
+      </div>
+      <div class="deal-headline-chain" id="d-chain">—</div>
+    </div>
+
+    <div class="deal-parties">
+      <div class="deal-party">
+        <div class="deal-party-avatar" id="d-buyer-av">
+          <div class="deal-party-sig unsigned" id="d-buyer-sig" title="Not signed yet">·</div>
+        </div>
+        <div class="deal-party-name" id="d-buyer-name">—</div>
+        <div class="deal-party-role" data-i18n="deal.party.buyer">Buyer</div>
+      </div>
+      <div class="deal-arrow">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+      </div>
+      <div class="deal-party">
+        <div class="deal-party-avatar" id="d-seller-av">
+          <div class="deal-party-sig unsigned" id="d-seller-sig" title="Not signed yet">·</div>
+        </div>
+        <div class="deal-party-name" id="d-seller-name">—</div>
+        <div class="deal-party-role" data-i18n="deal.party.seller">Seller</div>
+      </div>
+    </div>
+
+    <div id="d-tabs" role="tablist"
+         style="display:flex;gap:4px;margin:8px 0 14px;border-bottom:1px solid var(--line);padding:0 2px">
+      <button type="button" role="tab" class="trust-tab-btn" id="d-tab-btn-overview"
+              data-tab="overview"
+              style="background:transparent;border:none;padding:11px 14px;font-weight:600;font-size:14px;cursor:pointer;color:var(--ink);border-bottom:2px solid var(--blue);margin-bottom:-1px"
+              data-i18n="deal.tab.overview">
+        Overview
+      </button>
+      <button type="button" role="tab" class="trust-tab-btn" id="d-tab-btn-listing"
+              data-tab="listing"
+              style="background:transparent;border:none;padding:11px 14px;font-weight:600;font-size:14px;cursor:pointer;color:var(--ink-3);border-bottom:2px solid transparent;margin-bottom:-1px">
+        <span style="display:inline-flex;align-items:center;gap:6px">ↂ <span data-i18n="deal.tab.listing">Listing</span></span>
+      </button>
+      <button type="button" role="tab" class="trust-tab-btn" id="d-tab-btn-trust"
+              data-tab="trust"
+              style="background:transparent;border:none;padding:11px 14px;font-weight:600;font-size:14px;cursor:pointer;color:var(--ink-3);border-bottom:2px solid transparent;margin-bottom:-1px">
+        <span style="display:inline-flex;align-items:center;gap:6px">☍ <span data-i18n="deal.tab.trust">Trust</span></span>
+      </button>
+    </div>
+
+    <div id="d-tab-overview" role="tabpanel">
+
+    <div class="section">
+      <h2 class="section-title" data-i18n="deal.section.terms">Terms</h2>
+      <div id="d-description" style="font-size:14px; color: var(--ink-2); white-space: pre-wrap; word-break: break-word; margin-bottom:14px"></div>
+      <div class="deal-meta-grid" style="margin: 0; padding: 0; background: transparent; border: none">
+        <div class="deal-meta-cell">
+          <div class="deal-meta-label" data-i18n="deal.meta.payto">Pay to</div>
+          <div class="deal-meta-value mono" id="d-seller-address">—</div>
+        </div>
+        <div class="deal-meta-cell">
+          <div class="deal-meta-label" data-i18n="deal.meta.created">Created</div>
+          <div class="deal-meta-value" id="d-created-at">—</div>
+        </div>
+        <div class="deal-meta-cell" id="d-deadline-cell" style="display:none">
+          <div class="deal-meta-label" data-i18n="deal.meta.deadline">Deadline</div>
+          <div class="deal-meta-value" id="d-deadline">—</div>
+        </div>
+        <div class="deal-meta-cell" id="d-tx-cell" style="display:none">
+          <div class="deal-meta-label" data-i18n="deal.meta.tx">Transaction</div>
+          <div class="deal-meta-value mono"><a id="d-tx-link" href="#" target="_blank" rel="noopener">—</a></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="deal-state-banner" id="d-banner">…</div>
+
+    <div class="deal-pay-block hidden" id="d-pay-block">
+      <div class="deal-pay-title" data-i18n="deal.pay.title">Pay this exact amount</div>
+      <div class="deal-pay-amount" id="d-pay-amount">—</div>
+      <div class="deal-pay-qr"><canvas id="d-pay-qr" width="160" height="160"></canvas></div>
+      <div class="deal-pay-address-row">
+        <div class="deal-pay-address" id="d-pay-address">—</div>
+        <button class="copy-btn" id="btn-copy-address" data-i18n="deal.pay.copy">Copy</button>
+      </div>
+
+      <div class="deal-pay-memo-block" id="d-pay-memo-block">
+        <div class="deal-pay-memo-label" data-i18n="deal.pay.memo">Comment (required)</div>
+        <div class="deal-pay-address-row">
+          <div class="deal-pay-address mono" id="d-pay-memo">—</div>
+          <button class="copy-btn" id="btn-copy-memo" data-i18n="deal.pay.copy">Copy</button>
+        </div>
+        <div class="deal-pay-memo-hint" data-i18n="deal.pay.memo.hint">Paste this into your wallet's “Comment” field so the escrow contract can match your payment to this deal.</div>
+      </div>
+      <div class="field-group" style="margin-top: 12px; margin-bottom: 0;">
+        <label class="field-lbl" data-i18n="deal.pay.txlbl">After paying, paste your transaction hash</label>
+        <input class="raw-input mono" type="text" id="d-tx-input" data-i18n-placeholder="deal.pay.txph" placeholder="0x… or chain-specific hash" autocomplete="off" spellcheck="false" />
+      </div>
+    </div>
+
+    <div class="deal-actions" id="d-actions"></div>
+
+    <div class="section hidden" id="d-evidence-section">
+      <h2 class="section-title" data-i18n="deal.section.evidence">Evidence</h2>
+      <div id="d-evidence-list"></div>
+      <div class="field-group" style="margin-top: 12px; margin-bottom: 0;">
+        <label class="field-lbl" data-i18n="deal.evidence.add">Add evidence</label>
+        <textarea class="raw-input" id="d-evidence-input" data-i18n-placeholder="deal.evidence.ph" placeholder="What happened? Add screenshots, links, context…" maxlength="4000"></textarea>
+        <button class="btn-outline full" id="btn-add-evidence" style="margin-top:8px" data-i18n="deal.evidence.submit">Submit Evidence</button>
+      </div>
+    </div>
+
+    <div class="section">
+      <h2 class="section-title" data-i18n="deal.section.timeline">Timeline</h2>
+      <div class="deal-timeline" id="d-timeline"></div>
+    </div>
+
+    </div>
+
+    <div id="d-tab-listing" role="tabpanel" style="display:none">
+      <div id="d-listing-content"></div>
+    </div>
+
+    <div id="d-tab-trust" role="tabpanel" style="display:none">
+      <div id="d-trust-content"></div>
+    </div>
+
+  </div>
+</main>
+
+<div class="verify-modal hidden" id="confirm-modal">
+  <div class="verify-modal-card">
+    <h3 id="cm-title">Are you sure?</h3>
+    <p id="cm-body">This action can't be undone.</p>
+    <p class="panel-error" id="cm-error"></p>
+    <div class="verify-modal-buttons">
+      <button class="btn-ghost" id="cm-cancel">Cancel</button>
+      <button class="btn-primary" id="cm-ok">Confirm</button>
+    </div>
+  </div>
+</div>
+
+<div class="verify-modal hidden" id="dispute-modal">
+  <div class="verify-modal-card" style="max-width: 460px; align-items: stretch; text-align: left;">
+    <h3 style="text-align:center" data-i18n="deal.dispute.modal.title">Open a dispute</h3>
+    <p style="text-align:center; max-width: none;" data-i18n="deal.dispute.modal.sub">The deal will freeze and a neutral arbiter will review the evidence from both parties.</p>
+    <div class="field-group">
+      <label class="field-lbl" data-i18n="deal.dispute.modal.reason">Reason</label>
+      <textarea class="raw-input" id="dispute-reason" data-i18n-placeholder="deal.dispute.modal.reason.ph" placeholder="Briefly explain what went wrong…" maxlength="1000"></textarea>
+    </div>
+    <p class="panel-error" id="dispute-error"></p>
+    <div class="verify-modal-buttons">
+      <button class="btn-ghost" id="btn-dispute-cancel" data-i18n="deal.dispute.modal.cancel">Cancel</button>
+      <button class="btn-danger" id="btn-dispute-confirm" data-i18n="deal.dispute.modal.confirm">Open Dispute</button>
+    </div>
+  </div>
+</div>
+
+<script src="assets/js/qr.min.js?v=14"></script>
+<script src="assets/js/sounds.js?v=14"></script>
+<script src="assets/js/live.js?v=14"></script>
+<script src="assets/js/deal.js?v=14"></script>
+</body>
+</html>

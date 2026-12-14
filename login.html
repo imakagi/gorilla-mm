@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>Gorilla MM — sign in</title>
+  <link rel="stylesheet" href="assets/css/app.css?v=13" />
+  <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+  <link rel="alternate icon" href="favicon.ico" />
+  <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+  <link rel="stylesheet" href="assets/css/plug.css">
+  <meta name="theme-color" content="#0E0E10" media="(prefers-color-scheme: dark)" />
+  <meta name="theme-color" content="#F5F7FA" media="(prefers-color-scheme: light)" />
+  <script>
+    // Apply saved theme synchronously to avoid flash of wrong colors
+    (function(){try{var t=(localStorage.getItem('gm_theme')||localStorage.getItem('twee_theme'));document.documentElement.setAttribute('data-theme',t==='light'?'light':'dark');}catch(_){}})();
+  </script>
+
+  <script src="https://telegram.org/js/telegram-web-app.js?56"></script>
+</head>
+
+<body class="page-auth">
+
+<div class="login-langpill" id="login-langpill">
+  <button class="login-langpill__btn" id="login-lang-btn" type="button" aria-haspopup="listbox" aria-expanded="false" data-i18n-aria-label="lang.label" aria-label="Language">
+    <span class="login-langpill__flag" id="login-lang-flag">🇬🇧</span>
+    <span class="login-langpill__code" id="login-lang-code">EN</span>
+    <svg class="login-langpill__chev" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <polyline points="6 9 12 15 18 9"></polyline>
+    </svg>
+  </button>
+  <div class="login-langpill__menu" id="login-lang-menu" role="listbox" aria-label="Language list"></div>
+</div>
+
+<div class="auth-wall" id="auth-wall">
+  <div class="auth-card" id="auth-card">
+
+    <div class="auth-3d" aria-hidden="true">
+      <div class="auth-3d__glow"></div>
+      <div class="auth-3d__orb">
+        <div class="auth-3d__ring auth-3d__ring--x"></div>
+        <div class="auth-3d__ring auth-3d__ring--y"></div>
+        <div class="auth-3d__ring auth-3d__ring--z"></div>
+        <div class="auth-3d__core">
+          <img src="assets/img.PNG" alt="" />
+        </div>
+      </div>
+    </div>
+
+    <p class="auth-tagline" data-i18n="auth.tagline">Encrypted P2P deal escrow.</p>
+
+    <div class="auth-tabs">
+      <button class="auth-tab active" data-tab="login" data-i18n="auth.tab.signin">Sign In</button>
+      <button class="auth-tab" data-tab="register" data-i18n="auth.tab.register">Register</button>
+    </div>
+
+    <div class="auth-form active" id="form-login">
+      <div class="field-group">
+        <label class="field-lbl" data-i18n="auth.label.identifier">Username or Email</label>
+        <input class="auth-input" type="text" id="login-id"
+               data-i18n-placeholder="auth.ph.identifier"
+               placeholder="username or you@example.com" autocomplete="username" />
+      </div>
+      <div class="field-group">
+        <label class="field-lbl" data-i18n="auth.label.password">Password</label>
+        <input class="auth-input" type="password" id="login-pass"
+               data-i18n-placeholder="auth.ph.password"
+               placeholder="••••••••" autocomplete="current-password" />
+      </div>
+      <div class="field-group hidden" id="login-2fa-row">
+        <label class="field-lbl" data-i18n="auth.label.twofa">2FA Code</label>
+        <input class="auth-input mono" type="text" id="login-2fa"
+               data-i18n-placeholder="auth.ph.twofa"
+               placeholder="000000" maxlength="6" autocomplete="one-time-code" />
+      </div>
+      <p class="auth-error" id="login-error"></p>
+
+      <button class="auth-btn" id="btn-login" data-i18n="auth.btn.signin">Sign In</button>
+
+      <div class="auth-divider" data-tg-show>
+        <span data-i18n="auth.divider.or">or</span>
+      </div>
+      <button class="auth-btn auth-btn--tg" id="btn-login-tg" type="button" data-tg-show>
+        <svg class="auth-btn__icon" width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+
+          <path d="M21.5 3.5 2.5 11.2c-.7.3-.7 1.3 0 1.6l5 1.6 1.9 6c.2.6.9.8 1.4.4l2.9-2.5 5.2 3.8c.6.4 1.5.1 1.7-.6l3.4-16.4c.2-.9-.7-1.7-1.5-1.3zm-4 3.6-9.1 7.6-3.5-1.1 12.6-6.5z"/>
+        </svg>
+        <span data-i18n="auth.btn.telegram">Continue with Telegram</span>
+      </button>
+    </div>
+
+    <div class="auth-form" id="form-register">
+      <div class="field-group">
+        <label class="field-lbl" data-i18n="auth.label.email">Email</label>
+        <input class="auth-input" type="email" id="reg-email"
+               data-i18n-placeholder="auth.ph.email"
+               placeholder="you@example.com" autocomplete="email" />
+      </div>
+      <div class="field-group">
+        <label class="field-lbl" data-i18n="auth.label.username">Username</label>
+        <input class="auth-input" type="text" id="reg-username"
+               data-i18n-placeholder="auth.ph.username"
+               placeholder="yourname" maxlength="24" autocomplete="username" />
+      </div>
+      <div class="field-group">
+        <label class="field-lbl" data-i18n="auth.label.minpass">Password</label>
+        <input class="auth-input" type="password" id="reg-pass"
+               data-i18n-placeholder="auth.ph.minpass"
+               placeholder="Min 8 characters" autocomplete="new-password" />
+      </div>
+      <div class="field-group">
+        <label class="field-lbl" data-i18n="auth.label.confirm">Confirm Password</label>
+        <input class="auth-input" type="password" id="reg-pass2"
+               data-i18n-placeholder="auth.ph.confirm"
+               placeholder="Repeat password" autocomplete="new-password" />
+      </div>
+      <p class="auth-error" id="reg-error"></p>
+
+      <button class="auth-btn" id="btn-register" data-i18n="auth.btn.register">Create Account</button>
+
+      <div class="auth-divider" data-tg-show>
+        <span data-i18n="auth.divider.or">or</span>
+      </div>
+      <button class="auth-btn auth-btn--tg" id="btn-register-tg" type="button" data-tg-show>
+        <svg class="auth-btn__icon" width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path d="M21.5 3.5 2.5 11.2c-.7.3-.7 1.3 0 1.6l5 1.6 1.9 6c.2.6.9.8 1.4.4l2.9-2.5 5.2 3.8c.6.4 1.5.1 1.7-.6l3.4-16.4c.2-.9-.7-1.7-1.5-1.3zm-4 3.6-9.1 7.6-3.5-1.1 12.6-6.5z"/>
+        </svg>
+        <span data-i18n="auth.btn.telegram">Continue with Telegram</span>
+      </button>
+    </div>
+
+    <p class="auth-tg-notice hidden" id="auth-tg-notice" data-i18n="auth.tg.unconfigured">Telegram login isn't configured yet — please use your email and password.</p>
+
+    <p class="auth-footer" data-i18n="auth.footer.terms">By signing in you agree to our terms of service.</p>
+  </div>
+</div>
+
+<script src="assets/js/i18n.js?v=13"></script>
+<script src="assets/js/common.js?v=13"></script>
+<script src="assets/js/sounds.js?v=13"></script>
+<script src="assets/js/auth.js?v=13"></script>
+<script src="assets/js/plug.js"></script>
+<script>window.GM && GM.mountStandaloneTheme && GM.mountStandaloneTheme();</script>
+</body>
+</html>

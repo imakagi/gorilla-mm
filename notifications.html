@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Gorilla MM — Notifications</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+  <link rel="alternate icon" href="favicon.ico" />
+  <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+  <meta name="theme-color" content="#0E0E10" media="(prefers-color-scheme: dark)" />
+  <meta name="theme-color" content="#F5F7FA" media="(prefers-color-scheme: light)" />
+  <link rel="stylesheet" href="assets/css/app.css?v=14" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" crossorigin="anonymous" />
+  <link rel="stylesheet" type="text/css" href="assets/css/plug.css">
+  <script src="assets/js/i18n.js?v=14"></script>
+  <script src="assets/js/common.js?v=14"></script>
+  <script>(function(){try{var t=(localStorage.getItem("gm_theme")||localStorage.getItem("twee_theme"));document.documentElement.setAttribute("data-theme",t==="light"?"light":"dark");}catch(_){}})();</script>
+  <style>
+    /* ── Notifications page ──────────────────────────────────────── */
+    .notif-page-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin-bottom: 24px;
+    }
+    .notif-actions {
+      display: flex;
+      gap: 10px;
+    }
+
+    /* Filter tabs */
+    .notif-tabs {
+      display: flex;
+      gap: 4px;
+      background: var(--bg-1);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 4px;
+      margin-bottom: 20px;
+    }
+    .notif-tab {
+      padding: 7px 16px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      border: none;
+      background: transparent;
+      color: var(--ink-3);
+      transition: background 0.15s, color 0.15s;
+      white-space: nowrap;
+    }
+    .notif-tab.active {
+      background: var(--card);
+      color: var(--ink);
+      box-shadow: 0 1px 4px rgba(0,0,0,0.12);
+    }
+    .notif-tab:hover:not(.active) { color: var(--ink-2); }
+
+    /* Notification rows */
+    .notif-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      overflow: hidden;
+      background: var(--card);
+    }
+    .notif-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 14px;
+      padding: 16px 18px;
+      border-bottom: 1px solid var(--line);
+      text-decoration: none;
+      color: inherit;
+      position: relative;
+      transition: background 0.12s;
+      cursor: pointer;
+    }
+    .notif-row:last-child { border-bottom: none; }
+    .notif-row:hover { background: var(--bg-1); }
+    .notif-row.unread { background: var(--blue-tint); }
+    .notif-row.unread::before {
+      content: '';
+      position: absolute;
+      top: 0; bottom: 0; left: 0;
+      width: 3px;
+      background: var(--blue);
+      border-radius: 0 2px 2px 0;
+    }
+
+    .notif-icon {
+      flex-shrink: 0;
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      background: var(--bg-2);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 15px;
+      margin-top: 2px;
+    }
+    .notif-icon i { font-size: 15px; }
+    .notif-icon.kind-ok      { background: rgba(16,185,129,.12); }
+    .notif-icon.kind-warn    { background: rgba(245,158,11,.12); }
+    .notif-icon.kind-err     { background: rgba(255,77,79,.12);  }
+    .notif-icon.kind-info    { background: var(--blue-tint);     }
+    .notif-icon.kind-market  { background: rgba(99,102,241,.12); }
+
+    .notif-body { flex: 1; min-width: 0; }
+    .notif-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--ink);
+      line-height: 1.35;
+      margin: 0 0 3px;
+    }
+    .notif-sub {
+      font-size: 13px;
+      color: var(--ink-2);
+      line-height: 1.45;
+      margin: 0 0 5px;
+    }
+    .notif-meta {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .notif-time {
+      font-size: 11px;
+      color: var(--ink-4);
+    }
+    .notif-kind-badge {
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: .04em;
+      padding: 2px 7px;
+      border-radius: 20px;
+      background: var(--bg-2);
+      color: var(--ink-3);
+    }
+
+    .notif-row-actions {
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-left: auto;
+    }
+    .notif-delete-btn {
+      width: 28px; height: 28px;
+      border-radius: 50%;
+      border: none;
+      background: transparent;
+      color: var(--ink-4);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+      transition: background 0.12s, color 0.12s;
+      flex-shrink: 0;
+    }
+    .notif-delete-btn:hover { background: var(--bg-2); color: var(--red, #ff4d4f); }
+
+    /* Empty & loading */
+    .notif-empty {
+      text-align: center;
+      padding: 60px 20px;
+      color: var(--ink-3);
+    }
+    .notif-empty-icon { font-size: 44px; color: var(--ink-4); margin-bottom: 14px; }
+    .notif-empty-icon i { font-size: 44px; }
+    .notif-empty-title { font-size: 16px; font-weight: 700; color: var(--ink-2); margin-bottom: 6px; }
+    .notif-empty-sub { font-size: 14px; }
+
+    .notif-loading {
+      text-align: center;
+      padding: 60px 20px;
+      color: var(--ink-3);
+    }
+
+    /* Live badge: "● Live" indicator */
+    .notif-live-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11px;
+      font-weight: 700;
+      color: #10b981;
+      padding: 3px 10px;
+      border-radius: 20px;
+      background: rgba(16,185,129,.1);
+      border: 1px solid rgba(16,185,129,.2);
+    }
+    .notif-live-dot {
+      width: 6px; height: 6px;
+      border-radius: 50%;
+      background: #10b981;
+      animation: livePulse 2s ease-in-out infinite;
+    }
+    @keyframes livePulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.5; transform: scale(0.8); }
+    }
+
+    @media (max-width: 480px) {
+      .notif-tabs { overflow-x: auto; padding-bottom: 2px; }
+    }
+  </style>
+</head>
+<body class="page-notifications">
+<div class="grain"></div>
+<header class="app-chrome" id="app-chrome"></header>
+
+<main class="page-shell">
+
+  <div class="notif-page-header">
+    <div>
+      <h1 class="page-title">Notifications</h1>
+      <p class="page-sub">All activity on your deals, market listings, and account.</p>
+    </div>
+    <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+      <div class="notif-live-badge" id="live-badge" style="display:none">
+        <span class="notif-live-dot"></span> Live
+      </div>
+      <div class="notif-actions">
+        <button class="btn-outline" id="btn-mark-all" style="font-size:13px;padding:8px 14px">Mark all read</button>
+        <button class="btn-ghost" id="btn-clear-all" style="font-size:13px;padding:8px 14px">Clear all</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="notif-tabs" id="notif-tabs">
+    <button class="notif-tab active" data-filter="all">All</button>
+    <button class="notif-tab" data-filter="unread">Unread</button>
+    <button class="notif-tab" data-filter="deal">Deals</button>
+    <button class="notif-tab" data-filter="market">Market</button>
+    <button class="notif-tab" data-filter="chat">Chat</button>
+  </div>
+
+  <div id="notif-loading" class="notif-loading">
+    <div class="chat-loading-spinner" style="margin: 0 auto 14px"></div>
+    <p>Loading notifications…</p>
+  </div>
+
+  <div id="notif-empty" class="notif-empty hidden">
+    <div class="notif-empty-icon"><i class="fa-solid fa-bell"></i></div>
+    <div class="notif-empty-title">All caught up</div>
+    <p class="notif-empty-sub">No notifications yet. Activity on your deals and market listings will appear here.</p>
+  </div>
+
+  <div id="notif-list" class="notif-list hidden"></div>
+
+</main>
+
+<script src="assets/js/sounds.js?v=14"></script>
+<script>
+'use strict';
+(async function () {
+  const T = window.GM;
+
+  /* ── Auth guard ─────────────────────────────────────────────── */
+  // requireAuth() sets T.user so mountChrome can render the avatar.
+  const user = await T.requireAuth();
+  if (!user) return; // redirected to login
+  const token = T.getToken();
+
+  T.mountChrome({ active: 'notifications' });
+
+  /* ── State ──────────────────────────────────────────────────── */
+  let allItems   = [];
+  let activeFilter = 'all';
+
+  /* ── DOM refs ───────────────────────────────────────────────── */
+  const listEl     = document.getElementById('notif-list');
+  const emptyEl    = document.getElementById('notif-empty');
+  const loadingEl  = document.getElementById('notif-loading');
+  const liveBadge  = document.getElementById('live-badge');
+  const btnMarkAll = document.getElementById('btn-mark-all');
+  const btnClearAll= document.getElementById('btn-clear-all');
+
+  /* ── Helpers ────────────────────────────────────────────────── */
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+  function timeAgo(ts) {
+    if (!ts) return '';
+    const t = new Date(String(ts).replace(' ', 'T') + (String(ts).includes('Z') ? '' : 'Z'));
+    const diff = (Date.now() - t.getTime()) / 1000;
+    if (diff < 60) return 'just now';
+    if (diff < 3600) return Math.floor(diff / 60) + 'm ago';
+    if (diff < 86400) return Math.floor(diff / 3600) + 'h ago';
+    if (diff < 86400 * 7) return Math.floor(diff / 86400) + 'd ago';
+    return t.toLocaleDateString();
+  }
+
+  function iconForKind(kind) {
+    if (kind === 'chat_message')    return { icon: 'fa-solid fa-message',       cls: 'kind-info'   };
+    if (kind === 'deal_proposed')   return { icon: 'fa-solid fa-file-lines',    cls: 'kind-info'   };
+    if (kind === 'deal_commenced')  return { icon: 'fa-solid fa-circle-dot',    cls: 'kind-ok'     };
+    if (kind === 'deal_accepted')   return { icon: 'fa-solid fa-circle-check',  cls: 'kind-ok'     };
+    if (kind === 'deal_delivered')  return { icon: 'fa-solid fa-box',           cls: 'kind-info'   };
+    if (kind === 'deal_completed')  return { icon: 'fa-solid fa-trophy',        cls: 'kind-ok'     };
+    if (kind === 'deal_cancelled')  return { icon: 'fa-solid fa-circle-xmark',  cls: 'kind-err'    };
+    if (kind === 'deal_disputed')   return { icon: 'fa-solid fa-triangle-exclamation', cls: 'kind-warn' };
+    if (kind === 'market_request')  return { icon: 'fa-solid fa-cart-shopping', cls: 'kind-market' };
+    if (kind === 'market_accepted') return { icon: 'fa-solid fa-handshake',     cls: 'kind-ok'     };
+    if (kind === 'market_declined') return { icon: 'fa-solid fa-ban',           cls: 'kind-err'    };
+    return { icon: 'fa-solid fa-bell', cls: '' };
+  }
+
+  function filterItems(items, filter) {
+    if (filter === 'all')    return items;
+    if (filter === 'unread') return items.filter(n => !n.read);
+    if (filter === 'deal')   return items.filter(n => n.kind && n.kind.startsWith('deal_'));
+    if (filter === 'market') return items.filter(n => n.kind && n.kind.startsWith('market_'));
+    if (filter === 'chat')   return items.filter(n => n.kind === 'chat_message');
+    return items;
+  }
+
+  /* ── Render ─────────────────────────────────────────────────── */
+  function render() {
+    const filtered = filterItems(allItems, activeFilter);
+
+    listEl.innerHTML = '';
+    loadingEl.classList.add('hidden');
+
+    if (!filtered.length) {
+      emptyEl.classList.remove('hidden');
+      listEl.classList.add('hidden');
+      return;
+    }
+    emptyEl.classList.add('hidden');
+    listEl.classList.remove('hidden');
+
+    filtered.forEach(n => {
+      const { icon, cls } = iconForKind(n.kind);
+      const kindLabel = n.kind ? n.kind.replace(/_/g, ' ') : '';
+
+      const row = document.createElement('div');
+      row.className = 'notif-row' + (n.read ? '' : ' unread');
+      row.dataset.id = n.id;
+
+      row.innerHTML = `
+        <div class="notif-icon ${esc(cls)}"><i class="${esc(icon)}"></i></div>
+        <div class="notif-body">
+          <p class="notif-title">${esc(n.title)}</p>
+          ${n.body ? `<p class="notif-sub">${esc(n.body)}</p>` : ''}
+          <div class="notif-meta">
+            <span class="notif-time">${timeAgo(n.created_at)}</span>
+            <span class="notif-kind-badge">${esc(kindLabel)}</span>
+          </div>
+        </div>
+        <div class="notif-row-actions">
+          <button class="notif-delete-btn" data-del-id="${esc(n.id)}" title="Delete">×</button>
+        </div>
+      `;
+
+      // Click row: navigate to link + mark read
+      row.addEventListener('click', async (e) => {
+        if (e.target.closest('.notif-delete-btn')) return;
+        if (!n.read) {
+          n.read = true;
+          row.classList.remove('unread');
+          await T.apiCall(T.API.notifications, { action: 'mark_read', token, id: n.id }).catch(() => {});
+        }
+        if (n.link && n.link !== '#') location.href = n.link;
+      });
+
+      // Delete button
+      row.querySelector('.notif-delete-btn').addEventListener('click', async (e) => {
+        e.stopPropagation();
+        // Soft-delete: mark read + remove from local state
+        await T.apiCall(T.API.notifications, { action: 'mark_read', token, id: n.id }).catch(() => {});
+        allItems = allItems.filter(x => x.id !== n.id);
+        render();
+      });
+
+      listEl.appendChild(row);
+    });
+  }
+
+  /* ── Load ───────────────────────────────────────────────────── */
+  async function load() {
+    loadingEl.classList.remove('hidden');
+    emptyEl.classList.add('hidden');
+    listEl.classList.add('hidden');
+
+    const res = await T.apiCall(T.API.notifications, { action: 'list', token });
+    if (!res || !res.success) {
+      loadingEl.classList.add('hidden');
+      T.toast('Could not load notifications.', 'err');
+      return;
+    }
+    // Merge: keep any SSE-injected items not yet in server response
+    const serverIds = new Set((res.items || []).map(n => n.id));
+    const sseOnly   = allItems.filter(n => !serverIds.has(n.id));
+    allItems = [...sseOnly, ...(res.items || []).map(n => ({ ...n }))];
+    render();
+  }
+
+  /* ── SSE for instant arrival on this page too ───────────────── */
+  function connectSSE() {
+    if (!window.EventSource) return;
+    const src = new EventSource('php/notify_stream.php?token=' + encodeURIComponent(token));
+
+    src.addEventListener('notification', (e) => {
+      try {
+        const n = JSON.parse(e.data);
+        const already = allItems.some(x => x.id === n.id);
+        if (!already) {
+          allItems.unshift({ ...n, read: false });
+          render();
+          // Flash the live badge
+          liveBadge.style.display = '';
+          clearTimeout(liveBadge._t);
+          liveBadge._t = setTimeout(() => {}, 3000);
+          if (T.Sound && T.Sound.play) try { T.Sound.play('ping'); } catch (_) {}
+        }
+      } catch (_) {}
+    });
+
+    src.onerror = () => { /* auto-reconnects */ };
+    liveBadge.style.display = '';
+    return src;
+  }
+
+  /* ── Filter tabs ────────────────────────────────────────────── */
+  document.getElementById('notif-tabs').addEventListener('click', (e) => {
+    const tab = e.target.closest('.notif-tab');
+    if (!tab) return;
+    document.querySelectorAll('.notif-tab').forEach(t => t.classList.remove('active'));
+    tab.classList.add('active');
+    activeFilter = tab.dataset.filter;
+    render();
+  });
+
+  /* ── Actions ────────────────────────────────────────────────── */
+  btnMarkAll.addEventListener('click', async () => {
+    await T.apiCall(T.API.notifications, { action: 'mark_all_read', token });
+    allItems.forEach(n => { n.read = true; });
+    render();
+    T.toast('All marked as read.', 'ok');
+  });
+
+  btnClearAll.addEventListener('click', async () => {
+    const ok = await T.Modal.confirm({
+      title: 'Clear all notifications?',
+      body: 'This cannot be undone.',
+      ok: 'Clear all',
+      cancel: 'Keep',
+    });
+    if (!ok) return;
+    await T.apiCall(T.API.notifications, { action: 'clear_all', token });
+    allItems = [];
+    render();
+    T.toast('Notifications cleared.', 'ok');
+  });
+
+  /* ── Update time labels every minute ────────────────────────── */
+  setInterval(render, 60000);
+
+  /* ── Boot ───────────────────────────────────────────────────── */
+  await load();
+  connectSSE();
+})();
+</script>
+</body>
+</html>

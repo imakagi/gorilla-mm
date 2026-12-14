@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>My Logs — Gorilla MM</title>
+  <link rel="stylesheet" href="assets/css/app.css?v=14" />
+  <link rel="stylesheet" href="assets/css/plug.css?v=14" />
+</head>
+<body>
+<header class="app-chrome" id="app-chrome"></header>
+
+<main class="page-shell">
+
+  <div class="page-header">
+    <div>
+              <a href="dashboard.html" style="text-align: center;">Home</a>
+
+      <h1 class="page-title" data-i18n="logs.title">My Logs</h1>
+      <p class="page-sub" data-i18n="logs.sub">Login history, deal activity, and trust metrics.</p>
+    </div>
+  </div>
+
+  <div class="section" id="trust-section">
+
+    <h2 class="section-title" data-i18n="logs.trust_profile">Trust Profile</h2>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin-bottom:16px">
+      <div style="background:var(--bg-1);padding:16px;border-radius:0;border:1px solid var(--line)">
+        <div style="font-size:12px;color:var(--ink-3);text-transform:uppercase;letter-spacing:0.05em;margin-bottom:8px">Trust Score</div>
+        <div style="font-size:28px;font-weight:600;color:var(--ink)" id="trust-score">—</div>
+        <div style="font-size:11px;color:var(--ink-3);margin-top:4px" id="trust-detail">Computing…</div>
+      </div>
+      <div style="background:var(--bg-1);padding:16px;border-radius:0;border:1px solid var(--line)">
+        <div style="font-size:12px;color:var(--ink-3);text-transform:uppercase;letter-spacing:0.05em;margin-bottom:8px">Success Rate</div>
+        <div style="font-size:28px;font-weight:600;color:var(--ink)" id="success-rate">—</div>
+        <div style="font-size:11px;color:var(--ink-3);margin-top:4px" id="success-count">0 of 0 deals</div>
+      </div>
+      <div style="background:var(--bg-1);padding:16px;border-radius:0;border:1px solid var(--line)">
+        <div style="font-size:12px;color:var(--ink-3);text-transform:uppercase;letter-spacing:0.05em;margin-bottom:8px">Account Age</div>
+        <div style="font-size:28px;font-weight:600;color:var(--ink)" id="account-age">—</div>
+        <div style="font-size:11px;color:var(--ink-3);margin-top:4px" id="account-age-detail">—</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="section">
+    <h2 class="section-title" data-i18n="logs.login_activity">Login Activity</h2>
+    <div id="login-list" style="border:1px solid var(--line)"></div>
+    <p id="login-empty" style="color:var(--ink-3);text-align:center;padding:20px;margin:0">No login records found.</p>
+  </div>
+
+  <div class="section">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;gap:12px;flex-wrap:wrap">
+      <h2 class="section-title" style="margin:0" data-i18n="logs.all_deals">All Deals</h2>
+      <button class="btn-outline" id="btn-clear-deals" style="padding:8px 12px;font-size:13px" data-i18n="deals.btn.clear">Clear archived</button>
+    </div>
+    <div id="deals-list" style="border:1px solid var(--line)"></div>
+    <p id="deals-empty" style="color:var(--ink-3);text-align:center;padding:20px;margin:0">No deals yet.</p>
+  </div>
+
+</main>
+
+<script src="assets/js/i18n.js?v=14"></script>
+<script src="assets/js/common.js?v=14"></script>
+<script src="assets/js/sounds.js?v=14"></script>
+<script src="assets/js/live.js?v=14"></script>
+<script>
+'use strict';
+
+T.requireAuth().then(() => {
+  T.mountChrome({ active: 'logs' });
+
+  const $ = T.$;
+  const API = T.API.deals;
+
+  function fmtAgo(s) {
+    if (!s) return '—';
+    const d = new Date(String(s).replace(' ', 'T') + (String(s).includes('Z') ? '' : 'Z'));
+    const now = new Date();
+    const sec = (now - d) / 1000;
+    if (sec < 60) return 'just now';
+    if (sec < 3600) return Math.round(sec / 60) + 'm ago';
+    if (sec < 86400) return Math.round(sec / 3600) + 'h ago';
+    if (sec < 604800) return Math.round(sec / 86400) + 'd ago';
+    return d.toLocaleDateString();
+  }
+
+  function fmtAmount(num) {
+    const n = parseFloat(num);
+    if (isNaN(n)) return '0';
+    if (n >= 1e6) return (n / 1e6).toFixed(2) + 'M';
+    if (n >= 1e3) return (n / 1e3).toFixed(2) + 'K';
+    return n.toFixed(2);
+  }
+
+  async function loadLogs() {
+    // Get all deals
+    const dealsRes = await T.apiCall(API, {
+      action: 'list',
+      token: T.getToken(),
+    });
+
+    if (!dealsRes || !dealsRes.success) {
+      $('deals-empty').style.display = '';
+      return;
+    }
+
+    const deals = dealsRes.deals || [];
+    if (deals.length === 0) {
+      $('deals-empty').style.display = '';
+      return;
+    }
+
+    // Compute metrics
+    const completed = deals.filter(d => d.status === 'completed').length;
+    const cancelled = deals.filter(d => d.status === 'cancelled').length;
+    const disputed = deals.filter(d => d.status === 'disputed').length;
+    const total = deals.length;
+    const successRate = total > 0 ? Math.round((completed / total) * 100) : 0;
+
+    // Trust score: 70 base + 15 if >50% success + 10 if >30 days old + 5 if verified
+    let trustScore = 70;
+    if (successRate > 50) trustScore += 15;
+    if (T.user && T.user.created_at) {
+      const age = (Date.now() - new Date(T.user.created_at)) / (1000 * 86400);
+      if (age > 30) trustScore += 10;
+    }
+    if (T.user && T.user.verified) trustScore += 5;
+    trustScore = Math.min(100, trustScore);
+
+    // Render metrics
+    $('trust-score').textContent = trustScore;
+    $('trust-detail').textContent = successRate + '% success rate';
+    $('success-rate').textContent = successRate + '%';
+    $('success-count').textContent = completed + ' of ' + total + ' deals';
+
+    if (T.user && T.user.created_at) {
+      const created = new Date(T.user.created_at);
+      const age = Math.floor((Date.now() - created) / (1000 * 86400));
+      $('account-age').textContent = age + 'd';
+      $('account-age-detail').textContent = created.toLocaleDateString();
+    }
+
+    // Render deals list
+    $('deals-empty').style.display = 'none';
+    const listEl = $('deals-list');
+    listEl.innerHTML = '';
+
+    const dismissed = JSON.parse(localStorage.getItem('gm_dismissed_deals') || '{}');
+
+    deals.sort((a, b) => new Date(b.updated_at) - new Date(a.updated_at));
+    deals.forEach(d => {
+      if (dismissed[d.public_id]) return; // skip dismissed
+      const row = document.createElement('div');
+      row.style.cssText = 'display:flex;align-items:center;justify-content:space-between;padding:12px 14px;border-bottom:1px solid var(--line);gap:12px;flex-wrap:wrap';
+      const statusColor = d.status === 'completed' ? '#2BBF6B' : (d.status === 'disputed' ? '#FF4D4F' : 'var(--ink-3)');
+      row.innerHTML = `
+        <div style="flex:1;min-width:200px">
+          <div style="font-size:13px;font-weight:500;color:var(--ink)">
+            ${T.esc(d.public_id.slice(0, 8))}…${T.esc(d.public_id.slice(-4))}
+          </div>
+          <div style="font-size:12px;color:var(--ink-3);margin-top:2px">${fmtAmount(d.amount)} ${T.esc(d.asset_symbol)}</div>
+        </div>
+        <div style="text-align:right">
+          <div style="font-size:13px;font-weight:500;color:${statusColor}">${T.esc(d.status)}</div>
+          <div style="font-size:12px;color:var(--ink-3);margin-top:2px">${fmtAgo(d.updated_at)}</div>
+        </div>
+        <button class="copy-btn" data-id="${d.public_id}" style="padding:6px 10px;font-size:12px">Copy</button>
+      `;
+      row.querySelector('.copy-btn').addEventListener('click', async (e) => {
+        const id = e.target.dataset.id;
+        try {
+          await navigator.clipboard.writeText(id);
+          T.toast('Copied', 'ok');
+          if (T.Sound) T.Sound.play('sent');
+        } catch (_) {}
+      });
+      listEl.appendChild(row);
+    });
+  }
+
+  $('btn-clear-deals').addEventListener('click', async () => {
+    const confirm = await T.Modal.confirm({
+      title: 'Clear archived deals?',
+      body: 'This will hide completed and cancelled deals from the list. (Data remains on the server.)',
+      ok: 'Clear',
+      cancel: 'Keep',
+    });
+    if (!confirm) return;
+    if (T.Sound) T.Sound.play('success');
+    const dismissed = JSON.parse(localStorage.getItem('gm_dismissed_deals') || '{}');
+    const dealsRes = await T.apiCall(API, { action: 'list', token: T.getToken() });
+    if (dealsRes && dealsRes.deals) {
+      dealsRes.deals.forEach(d => {
+        if (['completed', 'cancelled'].includes(d.status)) {
+          dismissed[d.public_id] = true;
+        }
+      });
+    }
+    localStorage.setItem('gm_dismissed_deals', JSON.stringify(dismissed));
+    loadLogs();
+    T.Notify.show({ kind: 'ok', title: 'Cleared', message: 'Archived deals hidden.' });
+  });
+
+  loadLogs();
+
+  if (T.Live && T.Live.onChange) {
+    T.Live.onChange(() => loadLogs());
+  }
+  setInterval(() => { if (!document.hidden) loadLogs(); }, 60000);
+}).catch(() => {
+  location.replace('login.html');
+});
+</script>
+
+<footer style="border-top:1px solid var(--line);margin-top:60px;padding:30px 20px;text-align:center;background:var(--bg-1)">
+  <div style="max-width:1200px;margin:0 auto">
+    <div style="display:flex;justify-content:center;gap:24px;margin-bottom:16px;flex-wrap:wrap">
+      <a href="privacy.html" style="color:var(--ink);text-decoration:none;font-weight:500;font-size:14px" data-i18n="nav.privacy">Privacy</a>
+      <a href="terms.html" style="color:var(--ink);text-decoration:none;font-weight:500;font-size:14px" data-i18n="nav.terms">Terms</a>
+    </div>
+    <div style="color:var(--ink-3);font-size:12px;line-height:1.6">
+      <p style="margin:0">© 2025 Gorilla MM. Notarized peer-to-peer escrow.</p>
+      <p style="margin:4px 0 0">No central authority. No middleman. Pure cryptographic proof.</p>
+    </div>
+  </div>
+</footer>
+
+</body>
+</html>
