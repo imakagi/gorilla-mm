@@ -9,6 +9,17 @@ $input  = json_decode(file_get_contents('php://input'), true) ?? [];
 $action = $input['action'] ?? $_GET['action'] ?? '';
 $token  = $input['token']  ?? '';
 
+
+// Atomic transition: the status guard lives in the UPDATE itself, so two
+// concurrent requests cannot both move the same deal.
+function transition(PDO $pdo, int $dealId, string $to, array $from): void {
+    $in = implode(',', array_fill(0, count($from), '?'));
+    $stmt = $pdo->prepare("UPDATE deals SET status = ? WHERE id = ? AND status IN ($in)");
+    $stmt->execute(array_merge([$to, $dealId], $from));
+    if ($stmt->rowCount() === 0)
+        respond(false, ['error' => 'Deal state changed. Reload and try again.'], 409);
+}
+
 function deal_slug(): string {
     return 'd_' . bin2hex(random_bytes(6));
 }
@@ -484,7 +495,7 @@ try {
                 ], 409);
             }
 
-            $pdo->prepare('UPDATE deals SET status = "accepted" WHERE id = ?')->execute([(int)$deal['id']]);
+            transition($pdo, (int)$deal['id'], 'accepted', ['proposed']);
             deal_event($pdo, (int)$deal['id'], (int)$user['id'], 'accepted');
 
             deal_event($pdo, (int)$deal['id'], (int)$user['id'], 'chat_unlocked');
@@ -534,7 +545,7 @@ try {
                 }
             }
 
-            $pdo->prepare('UPDATE deals SET status = "cancelled" WHERE id = ?')->execute([(int)$deal['id']]);
+            transition($pdo, (int)$deal['id'], 'cancelled', ['proposed', 'accepted']);
             deal_event($pdo, (int)$deal['id'], (int)$user['id'], 'cancelled');
 
             // verify the commit chain. Idempotent inside seeds_reveal().
@@ -676,7 +687,7 @@ try {
             if ($deal['status'] !== 'funded')
                 respond(false, ['error' => 'Deal must be funded first.'], 409);
 
-            $pdo->prepare('UPDATE deals SET status = "delivered" WHERE id = ?')->execute([(int)$deal['id']]);
+            transition($pdo, (int)$deal['id'], 'delivered', ['funded']);
             deal_event($pdo, (int)$deal['id'], (int)$user['id'], 'delivered');
             app_notify(
                 $pdo, deal_buyer_id($deal), 'deal_delivered',
@@ -699,7 +710,7 @@ try {
             if ($deal['status'] !== 'delivered')
                 respond(false, ['error' => 'Deal must be delivered first.'], 409);
 
-            $pdo->prepare('UPDATE deals SET status = "completed" WHERE id = ?')->execute([(int)$deal['id']]);
+            transition($pdo, (int)$deal['id'], 'completed', ['delivered']);
             deal_event($pdo, (int)$deal['id'], (int)$user['id'], 'completed');
 
             seeds_reveal($pdo, (int)$deal['id']);
@@ -746,7 +757,7 @@ try {
                 }
             }
 
-            $pdo->prepare('UPDATE deals SET status = "disputed" WHERE id = ?')->execute([(int)$deal['id']]);
+            transition($pdo, (int)$deal['id'], 'disputed', ['funded', 'delivered', 'completed']);
             deal_event($pdo, (int)$deal['id'], (int)$user['id'], 'disputed', ['reason' => mb_substr($reason, 0, 200)]);
 
             $pdo->prepare(

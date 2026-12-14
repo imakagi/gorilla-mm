@@ -5,6 +5,8 @@ Two parties agree on terms, both sign the canonical agreement, the buyer
 pays on TON, and the server verifies the transaction on-chain before the
 deal moves forward. Gorilla MM never custodies funds.
 
+![Gorilla MM sign-in](docs/screenshot-login.png)
+
 ## How a deal flows
 
 `proposed → accepted → funded → delivered → completed`

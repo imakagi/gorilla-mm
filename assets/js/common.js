@@ -6,11 +6,9 @@ window.GM = window.GM || {};
 
   T.API = {
     auth:          'php/auth.php',
-    handles:       'php/handles.php',
     room:          'php/room.php',
     notify:        'php/notify.php',
     notifications: 'php/notifications.php',
-    telegram:      'php/telegram.php',
     deals:         'php/deals.php',
     wallets:       'php/wallets.php',
     verify:        'php/verify.php',

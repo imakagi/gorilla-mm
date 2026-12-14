@@ -375,8 +375,8 @@ switch ($action) {
             }
 
             $pdo->prepare(
-                'UPDATE market_requests SET status = ?, deal_id = ? WHERE public_id = ?'
-            )->execute(['accepted', $dealPublicId, $reqId]);
+                'UPDATE market_requests SET status = ?, deal_id = ? WHERE public_id = ? AND status = ?'
+            )->execute(['accepted', $dealPublicId, $reqId, 'pending']);
 
             $pdo->prepare(
                 'UPDATE market_requests SET status = ?
@@ -384,8 +384,8 @@ switch ($action) {
             )->execute(['declined', (int)$listing['id'], 'pending', $reqId]);
 
             $pdo->prepare(
-                'UPDATE market_listings SET status = ?, updated_at = NOW() WHERE id = ?'
-            )->execute(['closed', (int)$listing['id']]);
+                'UPDATE market_listings SET status = ?, updated_at = NOW() WHERE id = ? AND status = ?'
+            )->execute(['closed', (int)$listing['id'], 'open']);
 
             $pdo->commit();
         } catch (Throwable $e) {
@@ -447,8 +447,8 @@ switch ($action) {
             'UPDATE market_requests SET status = ? WHERE listing_id = ? AND status = ?'
         )->execute(['declined', (int)$listing['id'], 'pending']);
 
-        $pdo->prepare('UPDATE market_listings SET status = ?, updated_at = NOW() WHERE id = ?')
-            ->execute(['cancelled', (int)$listing['id']]);
+        $pdo->prepare('UPDATE market_listings SET status = ?, updated_at = NOW() WHERE id = ? AND status = ?')
+            ->execute(['cancelled', (int)$listing['id'], 'open']);
 
         $newPublicId = null;
         if ($autoR) {

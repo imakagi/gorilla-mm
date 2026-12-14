@@ -1,0 +1,18 @@
+name: CI
+on: [push, pull_request]
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: pdo, curl, openssl, bcmath
+      - run: composer install --no-interaction
+      - name: PHP lint
+        run: find php tests -name '*.php' -exec php -l {} \;
+      - name: Tests
+        run: php tests/run.php
+      - name: JS syntax
+        run: for f in assets/js/*.js; do node --check "$f"; done

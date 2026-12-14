@@ -45,19 +45,6 @@ CREATE TABLE IF NOT EXISTS sessions (
     FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
-CREATE TABLE IF NOT EXISTS handles (
-    id         INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-    user_id    INT UNSIGNED NOT NULL,
-    platform   ENUM('telegram','instagram','tiktok','snapchat','discord') NOT NULL DEFAULT 'telegram',
-    username   VARCHAR(128) NOT NULL,
-    type       ENUM('channel','group','bot','user','profile','account','server') NOT NULL DEFAULT 'channel',
-    label      VARCHAR(255) NULL,
-    added_at   DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    sort_order INT          NOT NULL DEFAULT 0,
-    UNIQUE KEY uniq_user_handle (user_id, platform, username),
-    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
-
 CREATE TABLE IF NOT EXISTS telegram_settings (
     user_id        INT UNSIGNED PRIMARY KEY,
     bot_token      VARCHAR(255) NULL,
